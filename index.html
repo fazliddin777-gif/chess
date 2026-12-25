@@ -1,1 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Шахматы — тест</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #173527;
+      color: #f3ead8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: 12px;
+    }
+    .panel {
+      width: min(94vw, 420px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .status {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .controls {
+      width: min(94vw, 420px);
+      display: flex;
+      gap: 8px;
+    }
+    select, button {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #6b4e31;
+      background: #2b1d12;
+      color: #f3ead8;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.85; }
+    .board-frame {
+      padding: 8px;
+      background: #4e341e;
+      border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .board {
+      width: min(88vw, 404px);
+      height: min(88vw, 404px);
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      user-select: none;
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(26px, 8.2vw, 42px);
+      line-height: 1;
+      cursor: pointer;
+    }
+    .light { background: #eedcb9; }
+    .dark { background: #9c6f44; }
+    .selected { box-shadow: inset 0 0 0 3px #f5c542; }
+    .last-move { background-color: rgba(245, 197, 66, 0.42); }
+    .in-check { box-shadow: inset 0 0 0 4px #d93829; }
+    .sq.target::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(20, 45, 32, 0.45);
+      position: absolute;
+    }
+    .sq.capture::after {
+      content: "";
+      width: 84%;
+      height: 84%;
+      border-radius: 50%;
+      border: 4px solid rgba(20, 45, 32, 0.48);
+      position: absolute;
+    }
+    .piece-w {
+      color: #fffdf7;
+      text-shadow: 0 1px 2px #000, 0 0 2px #000;
+    }
+    .piece-b {
+      color: #1c1917;
+      text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div id="status" class="status">Загрузка шахмат...</div>
+  </div>
+
+  <div class="board-frame">
+    <div id="board" class="board"></div>
+  </div>
+
+  <div class="controls">
+    <select id="mode">
+      <option value="bot">Против бота</option>
+      <option value="local">Вдвоём</option>
+    </select>
+    <button id="undoBtn" type="button">Назад</button>
+    <button id="resetBtn" type="button">Заново</button>
+  </div>
+
+  <script>
+    function loadScript(src, onLoad, onError) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = onLoad;
+      s.onerror = onError;
+      document.head.appendChild(s);
+    }
+
+    const tgUrl = ["https:/", "telegram.org", "js", "telegram-web-app.js"].join("/");
+    const chessUrl = ["https:/", "https://cloudflare.com", "ajax", "libs", "chess.js", "0.10.3", "chess.min.js"].join("/");
+
+    loadScript(tgUrl, function () {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+    });
+
+    loadScript(chessUrl, startGame, function () {
+      document.getElementById("status").textContent = "Не удалось загрузить chess.js";
+    });
+
+    function startGame() {
+      const GLYPHS = {
+        wp: "♙", wn: "♘", wb: "♗", wr: "♖", wq: "♕", wk: "♔",
+        bp: "♟", bn: "♞", bb: "♝", br: "♜", bq: "♛", bk: "♚"
+      };
+      const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+      const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+      const game = new Chess();
+      const boardEl = document.getElementById("board");
+      const statusEl = document.getElementById("status");
+      const modeEl = document.getElementById("mode");
+
+      let selected = null;
+      let legalTargets = [];
+      let botBusy = false;
+
+      function evaluateBoard() {
+        let score = 0;
+        const rows = game.board();
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const piece = rows[r][c];
+            if (!piece) continue;
+            const centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+            const val = VALUES[piece.type] + (piece.type === "k" ? 0 : centerBonus * 4);
+            score += piece.color === "w" ? val : -val;
+          }
+        }
+        return score;
+      }
+
+      function minimax(depth, alpha, beta, maximizing) {
+        if (depth === 0 || game.game_over()) {
+          if (game.in_checkmate()) return maximizing ? -99999 : 99999;
+          if (game.in_draw()) return 0;
+          return evaluateBoard();
+        }
+        const moves = game.moves();
+        if (maximizing) {
+          let best = -Infinity;
+          for (const m of moves) {
+            game.move(m);
+            best = Math.max(best, minimax(depth - 1, alpha, beta, false));
+            game.undo();
+            alpha = Math.max(alpha, best);
+            if (beta <= alpha) break;
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (const m of moves) {
+            game.move(m);
+            best = Math.min(best, minimax(depth - 1, alpha, beta, true));
+            game.undo();
+            beta = Math.min(beta, best);
+            if (beta <= alpha) break;
+          }
+          return best;
+        }
+      }
+
+      function makeBotMove() {
+        if (game.game_over() || modeEl.value !== "bot" || game.turn() !== "b") return;
+        botBusy = true;
+        updateStatus();
+        setTimeout(function () {
+          const moves = game.moves();
+          if (moves.length > 0) {
+            let bestScore = Infinity;
+            let bestMoves = [];
+            for (const m of moves) {
+              game.move(m);
+              const score = minimax(1, -Infinity, Infinity, true);
+              game.undo();
+              if (score < bestScore) {
+                bestScore = score;
+                bestMoves = [m];
+              } else if (score === bestScore) {
+                bestMoves.push(m);
+              }
+            }
+            const pick = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+            game.move(pick);
+          }
+          botBusy = false;
+          selected = null;
+          legalTargets = [];
+          render();
+        }, 220);
+      }
+
+      function updateStatus() {
+        if (game.in_checkmate()) {
+          statusEl.textContent = game.turn() === "w" ? "Мат! Победили чёрные" : "Мат! Победили белые";
+        } else if (game.in_stalemate()) {
+          statusEl.textContent = "Пат — ничья";
+        } else if (game.in_draw()) {
+          statusEl.textContent = "Ничья";
+        } else if (botBusy) {
+          statusEl.textContent = "Бот думает...";
+        } else {
+          const side = game.turn() === "w" ? "белые" : "чёрные";
+          statusEl.textContent = game.in_check() ? "Шах! Ходят " + side : "Ходят " + side;
+        }
+      }
+
+      function onSquareClick(sq) {
+        if (botBusy || game.game_over()) return;
+        if (modeEl.value === "bot" && game.turn() === "b") return;
+
+        if (selected && legalTargets.some(function (m) { return m.to === sq; })) {
+          game.move({ from: selected, to: sq, promotion: "q" });
+          selected = null;
+          legalTargets = [];
+          render();
+          makeBotMove();
+          return;
+        }
+
+        const piece = game.get(sq);
+        if (piece && piece.color === game.turn()) {
+          selected = sq;
+          legalTargets = game.moves({ square: sq, verbose: true });
+        } else {
+          selected = null;
+          legalTargets = [];
+        }
+        render();
+      }
+
+      function render() {
+        boardEl.innerHTML = "";
+        const history = game.history({ verbose: true });
+        const last = history[history.length - 1];
+
+        for (let r = 8; r >= 1; r--) {
+          for (let c = 0; c < 8; c++) {
+            const sq = FILES[c] + r;
+            const cell = document.createElement("div");
+            cell.className = "sq " + ((r + c) % 2 === 1 ? "light" : "dark");
+
+            if (last && (last.from === sq || last.to === sq)) cell.classList.add("last-move");
+            if (selected === sq) cell.classList.add("selected");
+
+            const moveHint = legalTargets.find(function (m) { return m.to === sq; });
+            if (moveHint) {
+              cell.classList.add(moveHint.captured ? "capture" : "target");
+            }
+
+            const piece = game.get(sq);
+            if (piece) {
+              if (piece.type === "k" && piece.color === game.turn() && game.in_check()) {
+                cell.classList.add("in-check");
+              }
+              const span = document.createElement("span");
+              span.className = piece.color === "w" ? "piece-w" : "piece-b";
+              span.textContent = GLYPHS[piece.color + piece.type];
+              cell.appendChild(span);
+            }
+
+            cell.addEventListener("click", function () { onSquareClick(sq); });
+            boardEl.appendChild(cell);
+          }
+        }
+        updateStatus();
+      }
+
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        if (botBusy) return;
+        game.reset();
+        selected = null;
+        legalTargets = [];
+        render();
+      });
+
+      document.getElementById("undoBtn").addEventListener("click", function () {
 
