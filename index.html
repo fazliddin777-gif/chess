@@ -2,222 +2,430 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Шахматы — тест</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шахматы</title>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,sans-serif;background:#173527;color:#f3ead8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:12px}
-.panel,.controls{width:min(94vw,420px);display:flex;gap:8px}
-.panel{background:rgba(0,0,0,.25);padding:8px 12px;border-radius:10px;font-size:15px;font-weight:600}
-select,button{flex:1;min-height:44px;padding:9px 10px;border-radius:8px;border:1px solid #6b4e31;background:#2b1d12;color:#f3ead8;font-size:14px}
-button:active{opacity:.85}
-.board-frame{padding:8px;background:#4e341e;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
-.board{width:min(88vw,404px);height:min(88vw,404px);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);user-select:none;-webkit-user-select:none}
-.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8.2vw,42px);line-height:1;cursor:pointer}
-.light{background:#eedcb9}
-.dark{background:#9c6f44}
-.last-move{background-image:linear-gradient(rgba(245,197,66,.45),rgba(245,197,66,.45))}
-.selected{box-shadow:inset 0 0 0 3px #f5c542}
-.in-check{box-shadow:inset 0 0 0 4px #d93829}
-.target::after,.capture::after{content:"";position:absolute;border-radius:50%}
-.target::after{width:28%;height:28%;background:rgba(20,45,32,.45)}
-.capture::after{width:84%;height:84%;border:4px solid rgba(20,45,32,.48)}
-.piece-w{color:#fffdf7;text-shadow:0 1px 2px #000,0 0 2px #000}
-.piece-b{color:#1c1917;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+body{margin:0;min-height:100dvh;font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#27604a,#0f2a20 75%);color:#f6ecd6;display:flex;justify-content:center;align-items:center;padding:8px 4px}
+main{width:min(100%,600px,max(320px,100dvh - 230px));display:flex;flex-direction:column;gap:10px}
+h1{font:700 44px Alegreya,Georgia,serif;text-align:center;margin:0}
+h2{font:700 22px Alegreya,Georgia,serif;margin:8px 0 0}
+[hidden]{display:none!important}
+button,select{min-height:48px;padding:10px;border-radius:10px;border:1px solid #c79a4b;background:#2e1e11;color:#f6ecd6;font-size:16px;flex:1}
+button:active{transform:translateY(1px)}
+.row{display:flex;gap:8px}
+.clock{display:flex;justify-content:space-between;padding:8px 14px;border-radius:8px;background:#0006;font-size:20px;font-variant-numeric:tabular-nums}
+.clock.on{background:#c79a4b;color:#1d1208}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border:4px solid #5a3a1f;border-radius:8px;box-shadow:0 14px 30px #0008,0 0 0 2px #c79a4b;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(11vw,42px);font-size:10.8cqw;line-height:1;min-width:0;min-height:0}
+.l{background:#efdcb4}.d{background:#8f5f38}
+.last{box-shadow:inset 0 0 0 40px #f5c54266}.sel{box-shadow:inset 0 0 0 4px #f5c542}.chk{background:radial-gradient(#e0402f,#8f5f38)}
+.hint::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#123c2a88}
+.pw{color:#fffaf0;text-shadow:0 0 2px #000,0 2px 3px #000}.pb{color:#17110d;text-shadow:0 1px 1px #fff8}
+#bSet{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;flex:none;width:48px;padding:0;border-radius:50%;font-size:26px}
+h1{padding-top:44px}
+#status{text-align:center;min-height:22px}
 </style>
 </head>
 <body>
-<div class="panel"><div id="status" aria-live="polite">Загрузка шахмат...</div></div>
-<div class="board-frame"><div id="board" class="board"></div></div>
-<div class="controls">
-  <select id="mode">
-    <option value="bot">Против бота</option>
-    <option value="local">Вдвоём на одном телефоне</option>
-  </select>
-  <button id="undoBtn" type="button">Назад</button>
-  <button id="resetBtn" type="button">Заново</button>
-</div>
+<main>
+<section id="menu">
+  <h1>♞ Шахматы</h1>
+  <h2>Время на партию</h2>
+  <div class="row"><select id="tc"><option value="3">3 минуты</option><option value="5" selected>5 минут</option><option value="10">10 минут</option><option value="0">Без таймера</option></select></div>
+  <h2>С компьютером</h2>
+  <div class="row"><select id="level"><option value="0">Лёгкий</option><option value="1" selected>Средний</option><option value="2">Сложный</option></select><button id="bBot">Играть</button></div>
+  <h2>С друзьями</h2>
+  <div class="row"><button id="bInvite">Пригласить в Telegram</button><button id="bLocal">На одном телефоне</button></div>
+  <h2>Случайный соперник</h2>
+  <div class="row"><button id="bRandom">Найти соперника</button></div>
+  <button id="bSet">⚙︎</button>
+</section>
+<section id="settings" hidden>
+  <main>
+  <h2 id="setTitle"></h2>
+  <label id="langLabel" for="lang"></label>
+  <div class="row"><select id="lang"><option value="uz">Oʻzbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
+  <div class="row"><button id="bSound"></button></div>
+  <label id="volLabel" for="vol"></label>
+  <input id="vol" type="range" min="0" max="100">
+  <div class="row"><button id="bBack"></button></div>
+  </main>
+</section>
+<section id="wait" hidden>
+  <h2 id="waitText"></h2>
+  <div class="row"><button id="bShare">Отправить приглашение</button><button id="bCancel">Отмена</button></div>
+</section>
+<section id="play" hidden>
+  <main>
+  <div class="clock" id="c1"></div>
+  <div id="board"></div>
+  <div class="clock" id="c2"></div>
+  <div id="status" aria-live="polite"></div>
+  <div class="row" id="promo" hidden></div>
+  <div class="row"><button id="bMenu">Меню</button><button id="bUndo">Назад</button><button id="bAgain">Заново</button></div>
+  </main>
+</section>
+</main>
 <script>
-function loadScript(src, onLoad, onError) {
-  const s = document.createElement("script");
-  s.src = src;
-  s.onload = onLoad;
-  s.onerror = onError;
-  document.head.appendChild(s);
+// ===== НАСТРОЙТЕ ДЛЯ ИГРЫ ПО СЕТИ =====
+const BOT_LINK = "https://t.me/ВАШ_БОТ/ИМЯ_ПРИЛОЖЕНИЯ";
+const FIREBASE = { apiKey: "", authDomain: "", databaseURL: "", projectId: "", appId: "" };
+/* Firebase: включите Authentication → Anonymous и Realtime Database. Правила базы:
+{"rules":{"rooms":{"$id":{".read":"auth!=null",".write":"auth!=null"}},
+          "queue":{".read":"auth!=null",".write":"auth!=null"}}} */
+
+const $ = id => document.getElementById(id);
+const G = {p:"♟\uFE0E",n:"♞\uFE0E",b:"♝\uFE0E",r:"♜\uFE0E",q:"♛\uFE0E",k:"♚\uFE0E"};
+const V = {p:100,n:320,b:330,r:500,q:900,k:0};
+let game, mode, sel, targets = [], clock, ts, tc, result, me = "w", botId;
+let db, uid, offset = 0, room, roomRef, tg;
+
+const T = {
+title:["Шахматы","Shaxmat","Chess"], time:["Время на партию","Oʻyin vaqti","Game time"],
+min:["мин","daqiqa","min"], notime:["Без таймера","Taymersiz","No timer"],
+pc:["С компьютером","Kompyuter bilan","Vs computer"], easy:["Лёгкий","Oson","Easy"], mid:["Средний","Oʻrta","Medium"], hard:["Сложный","Qiyin","Hard"],
+go:["Играть","Oʻynash","Play"], friends:["С друзьями","Doʻstlar bilan","With friends"],
+invite:["Пригласить в Telegram","Telegramda taklif qilish","Invite on Telegram"], local:["На одном телефоне","Bitta telefonda","On one phone"],
+rand:["Случайный соперник","Tasodifiy raqib","Random opponent"], find:["Найти соперника","Raqib topish","Find opponent"],
+share:["Отправить приглашение","Taklif yuborish","Send invitation"], cancel:["Отмена","Bekor qilish","Cancel"],
+menu:["Меню","Menyu","Menu"], undo:["Назад","Ortga","Undo"], again:["Заново","Qaytadan","Restart"],
+set:["Настройки","Sozlamalar","Settings"], lang:["Язык","Til","Language"], on:["Звук: включён","Ovoz: yoqilgan","Sound: on"], off:["Звук: выключен","Ovoz: oʻchirilgan","Sound: off"],
+vol:["Громкость","Ovoz balandligi","Volume"], back:["Готово","Tayyor","Done"],
+white:["Белые","Oqlar","White"], black:["Чёрные","Qoralar","Black"], you:["вы","siz","you"],
+ww:["Победили белые","Oqlar yutdi","White wins"], wb:["Победили чёрные","Qoralar yutdi","Black wins"],
+mate:["Мат!","Mot!","Checkmate!"], stale:["Пат, ничья","Pat, durang","Stalemate, draw"], draw:["Ничья","Durang","Draw"],
+flag:["Время вышло!","Vaqt tugadi!","Time is up!"], resign:["Соперник сдался.","Raqib taslim boʻldi.","Opponent resigned."],
+think:["Компьютер думает…","Kompyuter oʻylayapti…","Computer is thinking…"], check:["Шах!","Shoh!","Check!"],
+tw:["Ходят белые","Oqlar yuradi","White to move"], tb:["Ходят чёрные","Qoralar yuradi","Black to move"],
+nosetup:["Игра по сети ещё не настроена.","Onlayn oʻyin hali sozlanmagan.","Online play is not set up yet."],
+nonet:["Нет связи с сервером.","Server bilan aloqa yoʻq.","Cannot reach the server."],
+bad:["Приглашение недействительно или место занято.","Taklif yaroqsiz yoki joy band.","The invitation is invalid or the seat is taken."],
+conn:["Подключаемся…","Ulanmoqda…","Connecting…"], waitf:["Ждём друга. Отправьте приглашение и не закрывайте игру.","Doʻstingizni kutyapmiz. Taklif yuboring va oʻyinni yopmang.","Waiting for your friend. Send the invitation and keep the game open."],
+search:["Ищем соперника…","Raqib qidirilmoqda…","Looking for an opponent…"], giveup:["Нажмите «Меню» ещё раз, чтобы сдаться.","Taslim boʻlish uchun «Menyu»ni yana bosing.","Tap Menu again to resign."],
+hello:["Сыграем в шахматы?","Shaxmat oʻynaymizmi?","Shall we play chess?"],
+loadfail:["Не удалось загрузить игру. Обновите страницу.","Oʻyin yuklanmadi. Sahifani yangilang.","The game did not load. Refresh the page."]
+};
+const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const nav = (navigator.language || "").slice(0,2);
+let lang = read("lang") || (["uz","ru","en"].includes(nav) ? nav : "ru");
+let sound = read("sound") !== "0", volume = +(read("vol") ?? 60), audio, waitKey = "", heard = 0, ended = false;
+const t = k => T[k][{ru:0, uz:1, en:2}[lang] ?? 0];
+
+function translate() {
+  document.documentElement.lang = lang; document.title = t("title");
+  const set = (q, keys) => document.querySelectorAll(q).forEach((el, i) => el.textContent = t(keys[i]));
+  set("#menu h2", ["time","pc","friends","rand"]);
+  set("#level option", ["easy","mid","hard"]);
+  $("tc").querySelectorAll("option").forEach(o => o.textContent = +o.value ? o.value + " " + t("min") : t("notime"));
+  document.querySelector("h1").textContent = "♞ " + t("title");
+  const ids = {bBot:"go",bInvite:"invite",bLocal:"local",bRandom:"find",bShare:"share",bCancel:"cancel",bMenu:"menu",bUndo:"undo",bAgain:"again",setTitle:"set",langLabel:"lang",volLabel:"vol",bBack:"back"};
+  for (const id in ids) $(id).textContent = t(ids[id]);
+  $("bSet").setAttribute("aria-label", t("set"));
+  $("bSound").textContent = t(sound ? "on" : "off");
+  if (waitKey) $("waitText").textContent = t(waitKey);
 }
 
-loadScript("https://telegram.org/js/telegram-web-app.js", function () {
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); }
+// звуки создаются в браузере, файлы не нужны
+function beep(...notes) {
+  if (!sound || !volume) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * .12;
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(volume / 250, at); g.gain.exponentialRampToValueAtTime(.001, at + .11);
+      o.connect(g); g.connect(audio.destination); o.start(at); o.stop(at + .12);
+    });
+  } catch (e) {}
+}
+
+function resultText(code) {
+  const [why, winner] = code.split(":");
+  return t(why) + " " + t("w" + winner);
+}
+
+const load = src => new Promise((ok, no) => {
+  const s = document.createElement("script");
+  s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s);
 });
+const now = () => Date.now() + offset;
+const show = id => ["menu","wait","play","settings"].forEach(s => $(s).hidden = s !== id);
+const online = () => mode === "online";
 
-loadScript("https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js", startGame, function () {
-  document.getElementById("status").textContent = "Не удалось загрузить chess.js. Обновите страницу.";
-});
+function start(m, color) {
+  clearTimeout(botId); botId = null;
+  mode = m; me = color || "w"; game = new Chess(); sel = null; targets = []; result = "";
+  heard = 0; ended = false; tc = +$("tc").value; clock = {w: tc*60000, b: tc*60000}; ts = now();
+  $("promo").hidden = true;
+  $("bUndo").hidden = $("bAgain").hidden = m === "online";
+  show("play"); render();
+}
 
-function startGame() {
-  // \uFE0E заставляет iPhone и Android рисовать фигуру символом, а не эмодзи
-  const GLYPHS = { p: "♟\uFE0E", n: "♞\uFE0E", b: "♝\uFE0E", r: "♜\uFE0E", q: "♛\uFE0E", k: "♚\uFE0E" };
-  const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
-  const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-  const game = new Chess();
-  const boardEl = document.getElementById("board");
-  const statusEl = document.getElementById("status");
-  const modeEl = document.getElementById("mode");
-
-  let selected = null;
-  let legalTargets = [];
-  let botTimer = null;
-
-  function evaluateBoard() {
-    let score = 0;
-    const rows = game.board();
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const piece = rows[r][c];
-        if (!piece) continue;
-        const centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
-        const val = VALUES[piece.type] + (piece.type === "k" ? 0 : centerBonus * 4);
-        score += piece.color === "w" ? val : -val;
-      }
-    }
-    return score;
+function left(c) {
+  return Math.max(0, clock[c] - (tc && !over() && game.turn() === c ? now() - ts : 0));
+}
+function over() {
+  if (result) return resultText(result);
+  if (game.in_checkmate()) return t("mate") + " " + t(game.turn() === "w" ? "wb" : "ww");
+  if (game.in_stalemate()) return t("stale");
+  return game.game_over() ? t("draw") : "";
+}
+function tick() {
+  if (!game || $("play").hidden) return;
+  const turn = game.turn();
+  if (tc && !over() && left(turn) === 0) {
+    result = "flag:" + (turn === "w" ? "b" : "w");
+    clock[turn] = 0; sel = null; targets = [];
+    if (online()) roomRef.update({result});
+    render(); return;
   }
-
-  function minimax(depth, alpha, beta, maximizing) {
-    if (game.in_checkmate()) return maximizing ? -99999 : 99999;
-    if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) return 0;
-    if (depth === 0) return evaluateBoard();
-    let best = maximizing ? -Infinity : Infinity;
-    for (const m of game.moves()) {
-      game.move(m);
-      const score = minimax(depth - 1, alpha, beta, !maximizing);
-      game.undo();
-      if (maximizing) { best = Math.max(best, score); alpha = Math.max(alpha, best); }
-      else { best = Math.min(best, score); beta = Math.min(beta, best); }
-      if (beta <= alpha) break;
-    }
-    return best;
-  }
-
-  function clearSelection() {
-    selected = null;
-    legalTargets = [];
-  }
-
-  function cancelBot() {
-    clearTimeout(botTimer);
-    botTimer = null;
-  }
-
-  function makeBotMove() {
-    if (botTimer || game.game_over() || modeEl.value !== "bot" || game.turn() !== "b") return;
-    botTimer = setTimeout(function () {
-      let bestScore = Infinity;
-      let bestMoves = [];
-      for (const m of game.moves()) {
-        game.move(m);
-        const score = minimax(1, -Infinity, Infinity, true);
-        game.undo();
-        if (score < bestScore) { bestScore = score; bestMoves = [m]; }
-        else if (score === bestScore) bestMoves.push(m);
-      }
-      game.move(bestMoves[Math.floor(Math.random() * bestMoves.length)]);
-      botTimer = null;
-      clearSelection();
-      render();
-    }, 220);
-    updateStatus();
-  }
-
-  function updateStatus() {
-    if (game.in_checkmate()) statusEl.textContent = game.turn() === "w" ? "Мат! Победили чёрные" : "Мат! Победили белые";
-    else if (game.in_stalemate()) statusEl.textContent = "Пат — ничья";
-    else if (game.game_over()) statusEl.textContent = "Ничья";
-    else if (botTimer) statusEl.textContent = "Бот думает...";
-    else statusEl.textContent = (game.in_check() ? "Шах! " : "") + "Ходят " + (game.turn() === "w" ? "белые" : "чёрные");
-  }
-
-  function onSquareClick(sq) {
-    if (botTimer || game.game_over()) return;
-
-    if (selected && legalTargets.some(function (m) { return m.to === sq; })) {
-      game.move({ from: selected, to: sq, promotion: "q" });
-      clearSelection();
-      render();
-      makeBotMove();
-      return;
-    }
-
-    const piece = game.get(sq);
-    if (piece && piece.color === game.turn() && sq !== selected) {
-      selected = sq;
-      legalTargets = game.moves({ square: sq, verbose: true });
-    } else {
-      clearSelection();
-    }
-    render();
-  }
-
-  function render() {
-    boardEl.innerHTML = "";
-    const history = game.history({ verbose: true });
-    const last = history[history.length - 1];
-
-    for (let r = 8; r >= 1; r--) {
-      for (let c = 0; c < 8; c++) {
-        const sq = FILES[c] + r;
-        const cell = document.createElement("div");
-        cell.className = "sq " + ((r + c) % 2 === 1 ? "light" : "dark");
-
-        if (last && (last.from === sq || last.to === sq)) cell.classList.add("last-move");
-        if (selected === sq) cell.classList.add("selected");
-
-        const hint = legalTargets.find(function (m) { return m.to === sq; });
-        if (hint) cell.classList.add(hint.captured ? "capture" : "target");
-
-        const piece = game.get(sq);
-        if (piece) {
-          if (piece.type === "k" && piece.color === game.turn() && game.in_check()) cell.classList.add("in-check");
-          const span = document.createElement("span");
-          span.className = piece.color === "w" ? "piece-w" : "piece-b";
-          span.textContent = GLYPHS[piece.type];
-          cell.appendChild(span);
-        }
-
-        cell.addEventListener("click", function () { onSquareClick(sq); });
-        boardEl.appendChild(cell);
-      }
-    }
-    updateStatus();
-  }
-
-  document.getElementById("resetBtn").addEventListener("click", function () {
-    cancelBot();
-    game.reset();
-    clearSelection();
-    render();
+  const top = me === "w" ? "b" : "w";
+  [["c1", top], ["c2", me]].forEach(([id, c]) => {
+    const s = Math.ceil(left(c) / 1000);
+    $(id).innerHTML = `<span>${t(c === "w" ? "white" : "black")}${online() && c === me ? " (" + t("you") + ")" : ""}</span><b>${tc ? Math.floor(s/60) + ":" + String(s%60).padStart(2,"0") : "∞"}</b>`;
+    $(id).classList.toggle("on", !over() && turn === c);
   });
+}
+setInterval(tick, 250);
 
-  document.getElementById("undoBtn").addEventListener("click", function () {
-    cancelBot();
-    game.undo();
-    // против бота откатываем и его ход, чтобы снова ходили белые
-    if (modeEl.value === "bot" && game.turn() === "b") game.undo();
-    clearSelection();
-    render();
-  });
+function render() {
+  const last = game.history({verbose:true}).pop(), files = "abcdefgh";
+  $("board").innerHTML = "";
+  for (let i = 0; i < 64; i++) {
+    const n = me === "w" ? i : 63 - i, f = n % 8, r = 8 - Math.floor(n / 8), sq = files[f] + r;
+    const el = document.createElement("div"), p = game.get(sq);
+    el.className = "sq " + ((f + r) % 2 ? "d" : "l");
+    // a1: f=0, r=1 — тёмная клетка
+    if (last && (last.from === sq || last.to === sq)) el.classList.add("last");
+    if (sel === sq) el.classList.add("sel");
+    if (targets.some(m => m.to === sq)) el.classList.add("hint");
+    if (p) {
+      if (p.type === "k" && p.color === game.turn() && game.in_check()) el.classList.add("chk");
+      el.innerHTML = `<span class="p${p.color}">${G[p.type]}</span>`;
+    }
+    el.onclick = () => tapSquare(sq);
+    $("board").appendChild(el);
+  }
+  $("status").textContent = over() || (botId ? t("think") : (game.in_check() ? t("check") + " " : "") + t(game.turn() === "w" ? "tw" : "tb"));
+  const ply = game.history().length;
+  if (over() && !ended) beep(523, 392, 262);
+  else if (ply > heard) {
+    if (game.in_check()) beep(880, 880);
+    else beep(last.captured ? 180 : 420);
+  }
+  heard = ply; ended = !!over();
+  tick();
+}
 
-  modeEl.addEventListener("change", function () {
-    cancelBot();
-    clearSelection();
-    render();
-    makeBotMove();
-  });
-
+function tapSquare(sq) {
+  if (over() || botId || (mode !== "local" && game.turn() !== me)) return;
+  const hit = targets.filter(m => m.to === sq);
+  if (hit.length) {
+    if (!hit[0].promotion) return move(sel, sq);
+    const from = sel;
+    $("promo").innerHTML = "";
+    for (const x of "qrbn") {
+      const b = document.createElement("button");
+      b.textContent = G[x]; b.onclick = () => move(from, sq, x); $("promo").appendChild(b);
+    }
+    $("promo").hidden = false; return;
+  }
+  $("promo").hidden = true;
+  const p = game.get(sq);
+  sel = p && p.color === game.turn() && sel !== sq ? sq : null;
+  targets = sel ? game.moves({square: sel, verbose: true}) : [];
   render();
 }
+
+function apply(m) {
+  const turn = game.turn(), rest = left(turn);
+  if (tc && !rest) return false;
+  if (!game.move(m)) return false;
+  clock[turn] = rest; ts = now(); sel = null; targets = []; $("promo").hidden = true;
+  return true;
+}
+function move(from, to, promotion) {
+  if (!apply({from, to, promotion})) return;
+  if (online()) roomRef.update({
+    moves: game.history({verbose:true}).map(m => m.from + m.to + (m.promotion || "")).join(","),
+    clock, ts
+  });
+  render(); bot();
+}
+
+// ===== Компьютер =====
+function score() {
+  let s = 0;
+  game.board().forEach((row, r) => row.forEach((p, c) => {
+    if (p) s += (p.color === "w" ? 1 : -1) * (V[p.type] + (p.type === "k" ? 0 : 4 * (7 - Math.abs(3.5-r) - Math.abs(3.5-c))));
+  }));
+  return s;
+}
+const ordered = () => game.moves().sort((a, b) => b.includes("x") - a.includes("x"));
+function search(d, a, b) {
+  if (d === 0 && !game.in_check()) return score();
+  const list = ordered(), white = game.turn() === "w";
+  if (!list.length) return game.in_check() ? (white ? -1 : 1) * (99999 + d) : 0;
+  if (game.insufficient_material()) return 0;
+  if (d === 0) return score();
+  for (const m of list) {
+    game.move(m); const v = search(d - 1, a, b); game.undo();
+    if (white) a = Math.max(a, v); else b = Math.min(b, v);
+    if (a >= b) break;
+  }
+  return white ? a : b;
+}
+function bot() {
+  if (mode !== "bot" || over() || game.turn() !== "b") return;
+  botId = setTimeout(() => {
+    const level = +$("level").value, list = ordered();
+    let best = Infinity, pick = list[0];
+    if (level === 0 && Math.random() < .6) pick = list[Math.floor(Math.random() * list.length)];
+    else for (const m of list.sort(() => Math.random() - .5)) {
+      game.move(m); const v = search(level, -Infinity, best); game.undo();
+      if (v < best) { best = v; pick = m; }
+    }
+    botId = null; apply(pick); render();
+  }, 250);
+  render();
+}
+
+// ===== Игра по сети =====
+async function connect() {
+  if (db) return true;
+  if (!FIREBASE.apiKey) { alertText("nosetup"); return false; }
+  try {
+    const base = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+    for (const n of ["app", "auth", "database"]) await load(base + n + "-compat.js");
+    firebase.initializeApp(FIREBASE);
+    uid = (await firebase.auth().signInAnonymously()).user.uid;
+    db = firebase.database();
+    db.ref(".info/serverTimeOffset").on("value", s => offset = s.val() || 0);
+    return true;
+  } catch (e) { alertText("nonet"); return false; }
+}
+function alertText(key) {
+  show("wait"); waitKey = key; $("waitText").textContent = t(key); $("bShare").hidden = true;
+}
+function createRoom() {
+  roomRef = db.ref("rooms").push(); room = roomRef.key;
+  const min = +$("tc").value;
+  return roomRef.set({w: uid, tc: min, moves: "", clock: {w: min*60000, b: min*60000}});
+}
+function watch() {
+  let started = false;
+  roomRef.on("value", s => {
+    const d = s.val();
+    if (!d || !d.b) return;
+    if (!started) {
+      started = true; roomRef.onDisconnect().cancel();
+      db.ref("queue/" + d.tc).onDisconnect().cancel();
+      $("tc").value = d.tc; start("online", d.w === uid ? "w" : "b");
+    }
+    game = new Chess();
+    (d.moves || "").split(",").filter(Boolean).forEach(m => game.move({from: m.slice(0,2), to: m.slice(2,4), promotion: m[4]}));
+    clock = d.clock; ts = d.ts; result = d.result || ""; sel = null; targets = [];
+    render();
+  });
+}
+async function join(id) {
+  if (!await connect()) return;
+  room = id; roomRef = db.ref("rooms/" + id);
+  const res = await roomRef.transaction(d => {
+    if (!d) return d;
+    if (d.w === uid || d.b === uid) return d;
+    if (d.b) return;
+    d.b = uid; d.ts = now(); return d;
+  });
+  if (!res.committed || !res.snapshot.val()) return alertText("bad");
+  alertText("conn"); watch();
+}
+async function invite() {
+  if (!await connect()) return;
+  await createRoom();
+  alertText("waitf");
+  $("bShare").hidden = false; watch();
+}
+function share() {
+  const link = BOT_LINK + "?startapp=" + room;
+  const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(t("hello"));
+  if (tg && tg.initData) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+async function random() {
+  if (!await connect()) return;
+  alertText("search");
+  const q = db.ref("queue/" + $("tc").value);
+  await createRoom();
+  const mine = room; let other;
+  roomRef.onDisconnect().remove();
+  const res = await q.transaction(cur => { other = cur; return cur && cur !== mine ? null : mine; });
+  if (room !== mine) return; // поиск отменён
+  if (res.committed && other && other !== mine) {
+    roomRef.remove(); await join(other);
+    if ($("play").hidden && waitKey === "bad") random();
+  } else { q.onDisconnect().remove(); watch(); }
+}
+
+function menu() {
+  clearTimeout(botId); botId = null;
+  if (roomRef) {
+    roomRef.off();
+    if (online() && !over()) roomRef.update({result: "resign:" + (me === "w" ? "b" : "w")});
+    else if (!$("wait").hidden && room) {
+      const id = room;
+      db.ref("queue/" + $("tc").value).transaction(c => c === id ? null : c);
+      roomRef.remove();
+    }
+    roomRef = room = null;
+  }
+  game = null; mode = null; show("menu");
+}
+let armed = 0;
+$("bMenu").onclick = () => {
+  if (online() && !over() && Date.now() - armed > 3000) {
+    armed = Date.now(); $("status").textContent = t("giveup"); return;
+  }
+  menu();
+};
+$("bCancel").onclick = menu;
+$("bBot").onclick = () => start("bot");
+$("bLocal").onclick = () => start("local");
+$("bAgain").onclick = () => start(mode);
+$("bInvite").onclick = invite;
+$("bRandom").onclick = random;
+$("bShare").onclick = share;
+$("bUndo").onclick = () => {
+  if (result) return;
+  clearTimeout(botId); botId = null;
+  if (game.history().length) clock[game.turn()] = left(game.turn());
+  game.undo();
+  if (mode === "bot" && game.turn() === "b") game.undo();
+  ts = now(); sel = null; targets = []; render();
+};
+
+$("lang").value = lang; $("vol").value = volume;
+$("bSet").onclick = () => show("settings");
+$("bBack").onclick = () => show("menu");
+$("lang").onchange = e => { lang = e.target.value; save("lang", lang); translate(); };
+$("vol").onchange = e => { volume = +e.target.value; save("vol", volume); beep(420); };
+$("bSound").onclick = () => { sound = !sound; save("sound", sound ? "1" : "0"); translate(); beep(420); };
+translate();
+
+(async () => {
+  document.querySelectorAll("#menu button").forEach(b => b.disabled = true);
+  load("https://telegram.org/js/telegram-web-app.js").then(() => {
+    tg = window.Telegram.WebApp; tg.ready(); tg.expand();
+    const id = tg.initDataUnsafe.start_param;
+    if (id) ready.then(() => join(id));
+  }).catch(() => {});
+  const ready = load("https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js");
+  try { await ready; document.querySelectorAll("#menu button").forEach(b => b.disabled = false); }
+  catch (e) { alertText("loadfail"); }
+})();
 </script>
 </body>
 </html>
